@@ -32,7 +32,7 @@ import {
   TrendingUp,
   Pause,
 } from "lucide-react";
-import { Post, brand, nav, sections, link, path } from "./content";
+import { Post, brand, caseStudyCategories, nav, sections, link, path } from "./content";
 import { Social, Chat, Form } from "./shared";
 import { Context, useFeed, api } from "./feed";
 import "@fontsource-variable/playfair-display";
@@ -135,9 +135,15 @@ function Header() {
                 >
                   {s}
                 </a>
-                {(s === updates || s === services) && (
+                {(s === cases || s === updates || s === services) && (
                   <div className="dropdown">
-                    {s === updates
+                    {s === cases
+                      ? caseStudyCategories.map((c) => (
+                          <a key={c} href={link(s) + "?category=" + encodeURIComponent(c)}>
+                            {c}
+                          </a>
+                        ))
+                      : s === updates
                       ? [
                           ...new Set(
                             posts.filter((p) => p.section === updates).map((p) => p.category),
@@ -398,7 +404,10 @@ function Listing({ section, home = false }: { section: string; home?: boolean })
     [sort, sortBy] = useState("Latest"),
     [page, go] = useState(0);
   const all = posts.filter((p) => section === "Search" || p.section === section),
-    categories = [...new Set(all.map((p) => p.category))];
+    categories =
+      section === cases
+        ? caseStudyCategories
+        : [...new Set(all.map((p) => p.category))];
   const items = all.filter(
     (p) =>
       (!cat || p.category === cat) &&
@@ -454,20 +463,38 @@ function Listing({ section, home = false }: { section: string; home?: boolean })
         </div>
       )}
       {(!home || section === cases) && categories.length > 1 && (
-        <div className="filters">
-          {["", ...categories].map((c) => (
-            <button
-              key={c}
-              aria-pressed={cat === c}
-              onClick={() => {
-                filter(c);
+        section === cases ? (
+          <div className="category-select">
+            <label htmlFor="case-study-category">Category</label>
+            <select
+              id="case-study-category"
+              aria-label="Case study category"
+              value={cat}
+              onChange={(e) => {
+                filter(e.target.value);
                 go(0);
               }}
             >
-              {c || "All"}
-            </button>
-          ))}
-        </div>
+              <option value="">All case studies</option>
+              {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+        ) : (
+          <div className="filters">
+            {["", ...categories].map((c) => (
+              <button
+                key={c}
+                aria-pressed={cat === c}
+                onClick={() => {
+                  filter(c);
+                  go(0);
+                }}
+              >
+                {c || "All"}
+              </button>
+            ))}
+          </div>
+        )
       )}
       <div className="cards" key={cat + page + sort}>
         {items.slice(page * 6, page * 6 + (home ? 4 : 6)).map((p) => (
@@ -583,6 +610,16 @@ function Article({ p }: { p: Post }) {
           <Share2 /> Share <a href={"https://wa.me/?text=" + url}>WhatsApp</a>
           <a href={"https://www.linkedin.com/sharing/share-offsite/?url=" + url}>LinkedIn</a>
         </div>
+        {p.pdf && (
+          <p className="pdf-action">
+            <a className="btn" href={p.pdf} target="_blank" rel="noreferrer">
+              Open full case study PDF ↗
+            </a>
+            <a href={p.pdf} download>
+              Download PDF
+            </a>
+          </p>
+        )}
         {video ? (
           <iframe
             title={p.title}

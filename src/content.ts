@@ -7,6 +7,18 @@ export const sections = [
   "Interviews",
   "Marketing Services",
 ];
+export const caseStudyCategories = [
+  "FMCG & Consumer Brands",
+  "Manufacturing & Automotive",
+  "IT & Technology",
+  "Real Estate & Infrastructure",
+  "Healthcare & Pharmaceuticals",
+  "Food, Hospitality & Retail",
+  "Startups & Entrepreneurship",
+  "Branding & Digital Marketing",
+  "Sales & Lead Generation",
+  "Business Growth & Expansion",
+];
 export const nav = ["Home", ...sections, "About Us", "Contact Us"];
 export const slug = (s: string) =>
   s
@@ -39,6 +51,7 @@ export type Post = {
   description?: string;
   alt?: string;
   headline?: string;
+  pdf?: string;
 };
 export const path = (p: Post) => link(p.section) + "/" + p.id;
 export const news = [
@@ -231,6 +244,52 @@ export function seed(now: number) {
         " around your priorities.\n\n### What should I prepare?\nShare your audience, launch date and current brand assets during the consultation.",
       "Marketing",
     );
+  });
+  posts.push({
+    id: "chitale-bandhu-marketing-case-study",
+    section: "Case Studies",
+    title: "Chitale Bandhu: From Pune Sweet Shop to Omnichannel FMCG Brand",
+    summary:
+      "An independent marketing case study on how Chitale Bandhu combines heritage, consistent quality, modern packaging, retail distribution and digital commerce to scale beyond Pune.",
+    category: "FMCG & Consumer Brands",
+    image: "/case-studies/chitale-bandhu-cover.png",
+    pdf: "/case-studies/chitale-bandhu-marketing-case-study.pdf",
+    date: new Date("2026-12-28T08:00:00.000Z").toISOString(),
+    name: "Pune Marketing Company Research Desk",
+    company: "Chitale Bandhu Mithaiwale",
+    role: "Business Research Series · Case 01",
+    demo: false,
+    published: true,
+    featured: true,
+    trending: false,
+    ticker: false,
+    views: 0,
+    tags: "Chitale Bandhu, FMCG, consumer marketing, Pune, omnichannel, brand strategy",
+    alt: "Chitale Bandhu marketing case study",
+    description: "Independent academic case study of Chitale Bandhu's heritage-to-FMCG growth strategy.",
+    body:
+      "# Chitale Bandhu\n\n" +
+      "*Business Research Series / Case 01 · FMCG and Consumer Marketing · December 2026*\n\n" +
+      "## Executive summary\n\n" +
+      "Chitale Bandhu illustrates how a regional reputation can become a scalable FMCG business. The growth story is not simply about more advertising: consistent product quality, packaging, automated production and channel availability reinforce one another. The case distinguishes the roles of fourth-generation leaders Indraneel Chitale, associated with packaged food and distribution, and Nikhil Chitale, associated with dairy, logistics and business development.\n\n" +
+      "## Central case question\n\n" +
+      "Can a heritage brand expand nationally while protecting the taste, quality and customer trust that made it successful in its home market?\n\n" +
+      "## Founding, growth and current position\n\n" +
+      "The dairy heritage began in 1939, followed by Bhausaheb Chitale's sweets business in 1950. Bakarwadi was introduced in 1976 and later machine-produced to meet demand with consistent quality. The first franchise was reported in 1987, exports began in 2004, and packaged products and distribution became central to the business's expansion. From 2011 onward, fourth-generation leadership helped develop packaged products and omnichannel access.\n\n" +
+      "## Business and market model\n\n" +
+      "Chitale Bandhu operates a manufacturing-led FMCG model supported by branded stores, franchisees, distributors, general and modern trade, e-commerce, quick commerce and exports. Its customer segments include families, snack buyers, gifting customers, travellers and overseas Indian households. The positioning combines trusted Maharashtrian heritage with modern packaged-food quality and accessibility.\n\n" +
+      "### Marketing mix\n\n" +
+      "- **Product:** Bakarwadi, sweets, namkeen and related packaged products.\n- **Price:** Multiple pack choices support different budgets.\n- **Place:** Own stores, franchises, distributors, retailers, online channels and export partners.\n- **Promotion:** Heritage, word of mouth, pack visibility, seasonal campaigns and celebrity endorsement.\n\n" +
+      "## Sales and marketing channels\n\n" +
+      "The customer pathway can be understood as production and packaging, stockist or franchise, retail or online purchase, consumer trial and repeat purchase. Quick commerce is both a sales channel and a demand signal. Exports and digital discovery extend the brand beyond local store catchments, while dairy sales use retail, authorised distributors, selected online delivery and bulk business orders.\n\n" +
+      "## Strategic management\n\n" +
+      "The growth strategy combines market development—moving from a strong regional position into more cities and overseas markets—with product development around a signature product. Strengths include brand heritage, a distinctive product, a distribution network and scalable production. Risks include geographic concentration, fresh-product logistics, large FMCG competitors, input prices, expiry and changing consumer preferences.\n\n" +
+      "### KPIs to monitor\n\n" +
+      "Repeat purchase, outlet sales, active distribution points, stock availability, sales per SKU, inventory expiry, channel contribution, gross margin and customer acquisition cost are useful teaching KPIs. They are proposed measures, not reported company figures.\n\n" +
+      "## Discussion questions\n\n" +
+      "1. Design a 90-day launch plan for a new city, including channels, retailer onboarding, promotion and KPIs.\n2. Compare company-owned outlets, franchisees and general trade on investment, reach, control and margin.\n3. Explain how quick-commerce sales data could improve stock planning and market entry.\n4. Interview retailers and consumers to compare availability, trial and repeat-purchase drivers.\n\n" +
+      "## Research note\n\n" +
+      "This is an independent academic analysis prepared by The Pune Marketing Company. Public sources cited in the supplied case study include Chitale Bandhu, CRISIL Ratings, Mint, the Bombay Master Printers Association, Chitale Dairy and public leadership profiles. Confidential figures and unverified revenue attribution are not assumed."
   });
   return posts;
 }
