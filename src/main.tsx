@@ -49,7 +49,7 @@ const [leaders, cases, updates, startups, talks, services] = sections as [
   string,
 ];
 const feature = "Feature Your Business",
-  tagline = "Rooted in Pune. Built for Growth.";
+  tagline = "";
 const date = (d: string) =>
   new Date(d).toLocaleDateString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -77,7 +77,7 @@ function Logo() {
       <img src="/emblem.png" alt={brand} />
       <div>
         {brand}
-        <small>{tagline}</small>
+        {tagline && <small>{tagline}</small>}
       </div>
     </a>
   );
