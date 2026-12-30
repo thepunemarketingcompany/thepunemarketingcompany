@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { z } from "zod";
 import { marked } from "marked";
 import sanitize from "sanitize-html";
+import { PDFParse } from "pdf-parse";
 import { brand, sections, nav, path, link, seed } from "./src/content.ts";
 const dev = process.argv.includes("--dev"),
   app = express(),
@@ -15,7 +16,7 @@ const dir = process.env.DATA_DIR || ".private";
 mkdirSync(dir, { recursive: true });
 const db = new DatabaseSync(dir + "/press.sqlite");
 db.exec(
-  "CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, value TEXT);CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY,data BLOB, private INTEGER)",
+  "CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, value TEXT);CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY,data BLOB, private INTEGER);CREATE TABLE IF NOT EXISTS pdfs(id TEXT PRIMARY KEY,data BLOB, private INTEGER, filename TEXT, created_at TEXT)",
 );
 const get = (id) =>
   JSON.parse(db.prepare("SELECT value FROM records WHERE id=?").get(id)?.value || "null");
@@ -46,14 +47,24 @@ app.use((req, res, next) => {
     return res.sendStatus(403);
   next();
 });
-app.use("/api", express.json({ limit: "5mb" }));
+app.use("/api", express.json({ limit: "20mb" }));
 app.post("/api/login", limit(8), (req, res) => {
-  const key = process.env.ADMIN_PASSWORD;
-  if (!key || key.length < 16)
-    return res.status(503).json({ error: "Set ADMIN_PASSWORD on the server (16+ characters)." });
-  const pass = Buffer.from(String(req.body.password));
-  if (pass.length !== Buffer.byteLength(key) || !timingSafeEqual(pass, Buffer.from(key)))
-    return res.status(401).json({ error: "Incorrect password" });
+  const username = process.env.ADMIN_USERNAME,
+    key = process.env.ADMIN_PASSWORD;
+  if (!username || !key || key.length < 16)
+    return res.status(503).json({ error: "Set ADMIN_USERNAME and ADMIN_PASSWORD on the server." });
+  const suppliedUsername = String(req.body.username || ""),
+    suppliedPassword = String(req.body.password || ""),
+    expectedUsername = Buffer.from(username),
+    actualUsername = Buffer.from(suppliedUsername),
+    expectedPassword = Buffer.from(key),
+    actualPassword = Buffer.from(suppliedPassword);
+  const usernameMatch =
+    actualUsername.length === expectedUsername.length && timingSafeEqual(actualUsername, expectedUsername);
+  const passwordMatch =
+    actualPassword.length === expectedPassword.length && timingSafeEqual(actualPassword, expectedPassword);
+  if (!usernameMatch || !passwordMatch)
+    return res.status(401).json({ error: "Invalid username or password" });
   const id = randomUUID();
   sessions.set(id, Date.now() + 28800000);
   res
@@ -102,6 +113,11 @@ app.get("/api/media/:id", (req, res) => {
   const row = db.prepare("SELECT * FROM media WHERE id=?").get(req.params.id);
   if (!row || (row.private && !req.admin)) return res.sendStatus(404);
   res.type("image/webp").end(row.data);
+});
+app.get("/api/pdf/:id", (req, res) => {
+  const row = db.prepare("SELECT * FROM pdfs WHERE id=?").get(req.params.id);
+  if (!row || (row.private && !req.admin)) return res.sendStatus(404);
+  res.type("application/pdf").set("Content-Disposition", `inline; filename="${row.filename}"`).end(row.data);
 });
 const str = z.string().trim().min(1).max(250);
 const contact = {
@@ -165,6 +181,27 @@ app.get("/api/admin", (req, res) =>
   }),
 );
 app.post("/api/admin/upload", async (req, res) => res.json(await picture(req.body.photo, false)));
+app.post("/api/admin/case-study-pdf", async (req, res) => {
+  const source = String(req.body.pdf || "");
+  if (!/^data:application\/pdf;base64,/.test(source))
+    return res.status(400).json({ error: "Upload a valid PDF document." });
+  const data = Buffer.from(source.split(",")[1], "base64");
+  const maxBytes = Number(process.env.CASE_STUDY_PDF_MAX_BYTES || 12000000);
+  if (data.length > maxBytes) return res.status(413).json({ error: "PDF exceeds the configured size limit." });
+  if (data.subarray(0, 5).toString() !== "%PDF-") return res.status(400).json({ error: "The uploaded file is not a valid PDF." });
+  const id = randomUUID();
+  const filename = String(req.body.filename || "case-study.pdf").replace(/[^\w. -]/g, "_").slice(0, 180);
+  let text = "";
+  try {
+    const parser = new PDFParse({ data });
+    text = (await parser.getText()).text.trim();
+    await parser.destroy();
+  } catch {
+    return res.status(422).json({ error: "Text extraction was unavailable for this PDF. You can still keep the original document." });
+  }
+  db.prepare("INSERT INTO pdfs VALUES(?,?,?,?,?)").run(id, data, 0, filename, new Date().toISOString());
+  res.json({ url: "/api/pdf/" + id, filename, size: data.length, text, id });
+});
 app.post("/api/admin/save", (req, res) => {
   const { kind, id, data } = req.body;
   if (kind === "site") put("site", z.record(z.string(), z.string().max(4000)).parse(data));
