@@ -566,12 +566,14 @@ function Home() {
 function Article({ p }: { p: Post }) {
   const { posts } = useFeed(),
     { scrollYProgress } = useScroll(),
-    service = p.section === services;
+    service = p.section === services,
+    caseStudy = p.section === cases,
+    [activePart, setActivePart] = useState("part1");
   useEffect(() => {
     if (!import.meta.env.STATIC_EDITION) api("view", { id: p.id }).catch(() => {});
   }, [p.id]);
   const titles: string[] = [],
-    html = p.body.replace(/<h2>(.*?)<\/h2>/g, (_, t) => {
+    html = p.body.replace(caseStudy ? /<h1[^>]*>.*?<\/h1>/i : /$^/, "").replace(/<h2>(.*?)<\/h2>/g, (_, t) => {
       titles.push(t.replace(/<[^>]*>/g, ""));
       return '<h2 id="part' + titles.length + '">' + t + "</h2>";
     });
@@ -579,9 +581,23 @@ function Article({ p }: { p: Post }) {
       /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([\w-]{11})/,
     )?.[1],
     url = encodeURIComponent(location.href);
+  const related = posts
+    .filter((r) => r !== p && r.section === cases && r.published && !r.demo && Date.parse(r.date) <= Date.now())
+    .sort((a, b) => Number(b.category === p.category) - Number(a.category === p.category) || Date.parse(b.date) - Date.parse(a.date))
+    .slice(0, 4);
+  useEffect(() => {
+    if (!caseStudy || !titles.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => entries.forEach((entry) => entry.isIntersecting && setActivePart(entry.target.id)),
+      { rootMargin: "-18% 0px -68%", threshold: 0 },
+    );
+    titles.forEach((_, i) => { const heading = document.getElementById("part" + (i + 1)); if (heading) observer.observe(heading); });
+    return () => observer.disconnect();
+  }, [caseStudy, titles.length, p.id]);
   return (
-    <div className="layout">
+    <div className={caseStudy ? "layout case-article" : "layout"}>
       <motion.div className="progress" style={{ scaleX: scrollYProgress }} />
+      {caseStudy && titles.length > 1 && <CaseStudyContents titles={titles} activePart={activePart} pdf={p.pdf} />}
       <article>
         <a href="/">Home</a> / <a href={link(p.section)}>{p.section}</a> / {p.category}
         {p.demo && (
@@ -589,7 +605,7 @@ function Article({ p }: { p: Post }) {
         )}
         <h1>{p.title}</h1>
         <p>{p.summary}</p>
-        {!service && (
+        {!service && !caseStudy && (
           <>
             <b>
               {p.name} · {p.role}, {p.company}
@@ -610,7 +626,7 @@ function Article({ p }: { p: Post }) {
           <Share2 /> Share <a href={"https://wa.me/?text=" + url}>WhatsApp</a>
           <a href={"https://www.linkedin.com/sharing/share-offsite/?url=" + url}>LinkedIn</a>
         </div>
-        {p.pdf && (
+        {caseStudy && p.pdf && (
           <p className="pdf-action">
             <a className="btn" href={p.pdf} target="_blank" rel="noreferrer">
               Open full case study PDF ↗
@@ -630,7 +646,7 @@ function Article({ p }: { p: Post }) {
           <audio controls src={p.media} />
         ) : null}
         {titles.length > 1 && (
-          <details open>
+          <details className="mobile-contents" open={false}>
             <summary>In this story</summary>
             {titles.map((t, i) => (
               <a key={i} href={"#part" + (i + 1)}>
@@ -640,33 +656,67 @@ function Article({ p }: { p: Post }) {
           </details>
         )}
         <div className="copy" dangerouslySetInnerHTML={{ __html: html }} />
-        <div className="cards">
+        {!caseStudy && <div className="cards">
           {(p.gallery || (p.demo && !service ? "/10.webp" : ""))
             .split(",")
             .filter(Boolean)
             .map((src) => (
               <img loading="lazy" key={src} src={src.trim()} alt={p.title + " gallery"} />
             ))}
-        </div>
+        </div>}
         {service ? (
           <>
             <Chat />
             <Form service={p.title} />
           </>
+        ) : caseStudy ? (
+          <CaseStudyCTA />
         ) : (
           <Feature />
         )}
         <h2>Related {p.section}</h2>
         {posts
-          .filter((r) => r !== p && (r.section === p.section || (!service && r.name === p.name)))
-          .sort((a, b) => Number(b.name === p.name) - Number(a.name === p.name))
-          .slice(0, 4)
+          .filter((r) => r !== p && (caseStudy ? r.section === cases && r.category === p.category : r.section === p.section || (!service && r.name === p.name)))
+          .sort((a, b) => Number(b.category === p.category) - Number(a.category === p.category))
+          .slice(0, caseStudy ? 3 : 4)
           .map((r) => (
             <Mini p={r} key={r.id} />
           ))}
       </article>
-      <Side />
+      {caseStudy && <CaseStudyResearch post={p} related={related} />}
+      {!caseStudy && <Side />}
     </div>
+  );
+}
+function CaseStudyContents({ titles, activePart, pdf }: { titles: string[]; activePart: string; pdf?: string }) {
+  return (
+    <aside className="case-contents">
+      <p>In this case study</p>
+      <nav aria-label="Case study contents">
+        {titles.map((title, i) => { const id = "part" + (i + 1); return <a className={activePart === id ? "active" : ""} href={"#" + id} key={id}>{title}</a>; })}
+      </nav>
+      {pdf && <a className="case-contents-pdf" href={pdf} download>Download PDF ↓</a>}
+    </aside>
+  );
+}
+function CaseStudyResearch({ post, related }: { post: Post; related: Post[] }) {
+  return (
+    <aside className="case-research">
+      <section>
+        <p className="case-research-kicker">Research at a glance</p>
+        {[['Company', post.company], ['Industry', post.category], ['Published', date(post.date)], ['Research Type', post.role]].map(([label, value]) => value ? <div className="research-row" key={label}><small>{label}</small><strong>{value}</strong></div> : null)}
+      </section>
+      {related.length > 0 && <section className="related-research"><p className="case-research-kicker">Related case studies</p>{related.map((item) => <a className="research-card" href={path(item)} key={item.id}><img src={item.image} alt={item.alt || item.title} /><span><small>{item.category}</small><strong>{item.title}</strong></span></a>)}<a className="view-all-research" href={link(cases)}>View all Case Studies →</a></section>}
+    </aside>
+  );
+}
+function CaseStudyCTA() {
+  return (
+    <section className="case-cta">
+      <h2>Build Your Own Success Story.</h2>
+      <p>Discover how the right marketing strategy can transform your business.</p>
+      <a className="btn" href="/contact-us">Discuss Your Marketing Strategy ↗</a>
+    </section>
   );
 }
 function Fort() {
