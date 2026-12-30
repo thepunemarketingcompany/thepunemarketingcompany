@@ -307,7 +307,8 @@ main {
 .cover > .pic {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: var(--paper);
   transition: transform 0.65s;
 }
 .cover {
@@ -850,10 +851,18 @@ article {
 .case-contents { display: none; }
 .mobile-contents { display: block; }
 .case-article article > h1 { max-width: 820px; font-size: clamp(42px, 5vw, 58px); }
-.case-article article > figure { margin: 26px 0; }
-.case-article article > figure img { max-height: none; object-fit: contain; }
+.case-article article > figure { margin: 26px 0; overflow: visible; }
+.case-article article > figure img { display: block; width: 100%; height: auto; max-width: 100%; max-height: none; object-fit: contain; }
 .case-article article > .copy { font-size: 18px; line-height: 1.72; }
 .case-article article > .copy table { display: block; max-width: 100%; overflow-x: auto; }
+.case-sidebar-share { position: relative; display: flex; flex-wrap: wrap; gap: 12px; padding-top: 18px; border-top: 1px solid #e4ded2; }
+.case-sidebar-share small { display: block; width: 100%; margin-bottom: 2px; color: #746b60; font: 700 10px/1 "DM Sans", sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.case-sidebar-share a, .case-sidebar-share button { width: 50px; height: 50px; display: grid; place-items: center; padding: 0; border: 1px solid #e4ded2; border-radius: 6px; background: transparent; cursor: pointer; }
+.case-sidebar-share a svg, .case-sidebar-share button svg { width: 24px; height: 24px; display: block; }
+.case-sidebar-share .share-whatsapp { color: #25d366; }
+.case-sidebar-share .share-linkedin { color: #0a66c2; }
+.case-sidebar-share .share-copy { color: #980d10; }
+.case-sidebar-share .share-whatsapp svg, .case-sidebar-share .share-linkedin svg { fill: currentColor; stroke: none; }
 .case-cta { margin: 46px 0; padding: 32px; border-radius: 10px; background: var(--r); color: #fff4de; }
 .case-cta h2 { margin: 0 0 10px; color: #fff4de; }
 .case-cta p { margin: 0 0 20px; color: #f9dfd0; }
@@ -872,12 +881,16 @@ article > p,
     "Noto Serif Devanagari",
     serif;
   color: var(--ink);
+  text-align: justify;
+  text-justify: inter-word;
 }
 article figure img {
   width: 100%;
   max-height: 570px;
-  object-fit: cover;
-  object-position: center 30%;
+  height: auto;
+  object-fit: contain;
+  object-position: center;
+  background: var(--paper);
 }
 figcaption {
   font-size: 13px;
@@ -902,6 +915,47 @@ details a {
 .copy {
   overflow-wrap: anywhere;
   overflow-x: auto;
+}
+.copy img {
+  display: block;
+  width: min(100%, 260px);
+  height: 170px;
+  max-width: 100%;
+  margin: 18px auto;
+  border: 1px solid #e4ded2;
+  border-radius: 10px;
+  object-fit: contain;
+  object-position: center;
+  background: var(--paper);
+}
+.copy p:has(> img) {
+  margin: 24px 0;
+  text-align: center;
+}
+.copy p:has(> img) img {
+  width: min(100%, 260px);
+  height: 170px;
+  box-shadow: 0 8px 20px #211c1712;
+}
+.case-visuals-title {
+  margin: 42px 0 16px;
+  color: var(--r);
+  font: 700 24px/1.2 "Playfair Display", Georgia, serif;
+}
+.case-article .cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 0;
+}
+.case-article .cards img {
+  display: block;
+  width: 100%;
+  height: 190px;
+  object-fit: contain;
+  background: var(--paper);
+  border: 1px solid #e4ded2;
+  border-radius: 10px;
 }
 .pdf-action {
   display: flex;
@@ -1113,7 +1167,7 @@ footer .fort {
 .cms-section > textarea { margin-bottom: 12px; }
 .cms-toolbar { margin: 0 0 12px; flex-wrap: wrap; }
 .cms-toolbar button { font-size: 12px; padding: 8px 10px; }
-.cms-preview { display: block; width: 100%; max-height: 160px; object-fit: cover; margin-top: 8px; border-radius: 8px; }
+.cms-preview { display: block; width: 100%; height: auto; max-height: 160px; object-fit: contain; object-position: center; background: var(--paper); margin-top: 8px; border-radius: 8px; }
 .cms-file { display: block; margin: 10px 0; color: #980d10; font: 600 12px/1.3 "DM Sans", sans-serif; }
 .cms-section .check { display: flex; align-items: center; gap: 8px; align-self: end; }
 .cms-section .check input { width: 17px; height: 17px; }
@@ -1457,9 +1511,10 @@ footer .fort {
 }
 @media (min-width: 1200px) {
   html { scroll-behavior: smooth; }
-  .case-article { display: grid; grid-template-columns: 255px minmax(0, 1fr) 285px; gap: 32px; width: 95%; max-width: 1600px; align-items: start; }
+  .case-article { display: grid; grid-template-columns: clamp(260px, 22vw, 340px) minmax(0, 1fr); gap: 34px; width: 100%; max-width: 1920px; padding-inline: clamp(16px, 2.5vw, 40px); box-sizing: border-box; align-items: start; }
   .case-article article { width: auto; max-width: none; margin: 0; }
-  .case-contents { display: block; position: sticky; top: 112px; align-self: start; max-height: calc(100vh - 145px); overflow-y: auto; padding-top: 4px; }
+  .case-sidebar { position: sticky; top: 95px; align-self: start; max-height: calc(100vh - 115px); overflow-y: auto; padding-top: 4px; scrollbar-width: thin; }
+  .case-contents { display: block; max-height: none; overflow: visible; padding-top: 0; }
   .case-contents > p { margin: 0 0 18px; color: var(--r); font: 700 11px/1 "DM Sans", sans-serif; letter-spacing: .14em; text-transform: uppercase; }
   .case-article article > .copy { max-width: 820px; }
   .case-contents { background: var(--paper); }
@@ -1470,6 +1525,26 @@ footer .fort {
   .case-contents nav a.active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #980d10; }
   .case-contents-pdf { display: inline-flex; align-items: center; margin-top: 20px; padding: 11px 14px; border-radius: 6px; background: #980d10; color: #fff; font: 700 12px/1.2 "DM Sans", sans-serif; }
   .case-contents-pdf:hover { background: #740b0d; color: #fff; }
+  .case-progress { margin: 26px 0; }
+  .case-progress small, .case-sidebar-share small { display: block; margin-bottom: 8px; color: #746b60; font: 700 10px/1 "DM Sans", sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+  .case-progress > div { height: 4px; overflow: hidden; border-radius: 4px; background: #e4ded2; }
+  .case-progress i { display: block; height: 100%; transform-origin: left; background: #980d10; }
+  .case-sidebar-share { position: relative; display: flex; flex-wrap: wrap; gap: 12px; padding-top: 18px; border-top: 1px solid #e4ded2; }
+  .case-sidebar-share small { width: 100%; }
+  .case-sidebar-share a, .case-sidebar-share button { width: 50px; height: 50px; display: grid; place-items: center; padding: 0; border: 1px solid #e4ded2; border-radius: 6px; background: transparent; cursor: pointer; transition: transform .2s ease, background .2s ease, border-color .2s ease; }
+  .case-sidebar-share a:hover, .case-sidebar-share button:hover { transform: translateY(-2px); background: #f1e4d2; border-color: #cdbfae; }
+  .case-sidebar-share a svg, .case-sidebar-share button svg { width: 24px; height: 24px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .case-sidebar-share .share-whatsapp { color: #25d366; }
+  .case-sidebar-share .share-whatsapp svg, .case-sidebar-share .share-linkedin svg { fill: currentColor; stroke: none; }
+  .case-sidebar-share .share-linkedin { color: #0a66c2; }
+  .case-sidebar-share .share-copy { color: #980d10; }
+  .copy-confirm { color: #980d10; font: 700 22px/1 "DM Sans", sans-serif; }
+  .copy-status { position: absolute; left: 0; top: calc(100% + 8px); color: #980d10; font: 600 12px/1 "DM Sans", sans-serif; }
+  .case-sidebar-share a:hover, .case-sidebar-share button:hover { background: #f1e4d2; }
+  .case-meta-row { display: flex; flex-wrap: wrap; gap: 18px 28px; margin: 18px 0; padding: 14px 0; border-block: 1px solid #e4ded2; }
+  .case-meta-row span { display: grid; gap: 4px; }
+  .case-meta-row small { color: #746b60; font: 700 10px/1 "DM Sans", sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+  .case-meta-row b { color: #211c17; font: 600 13px/1.3 "DM Sans", sans-serif; }
   .case-research { display: block; min-width: 0; }
   .case-research section { margin-bottom: 34px; }
   .case-research-kicker { margin: 0 0 16px; color: #980d10; font: 700 11px/1 "DM Sans", sans-serif; letter-spacing: .14em; text-transform: uppercase; }
@@ -1477,7 +1552,7 @@ footer .fort {
   .research-row small { display: block; margin-bottom: 5px; color: #746b60; font: 700 10px/1 "DM Sans", sans-serif; letter-spacing: .08em; text-transform: uppercase; }
   .research-row strong { display: block; color: #211c17; font: 600 14px/1.4 "DM Sans", sans-serif; }
   .research-card { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; padding: 12px 0; border-bottom: 1px solid #e4ded2; }
-  .research-card img { width: 76px; height: 58px; object-fit: cover; border-radius: 4px; }
+  .research-card img { width: 76px; height: 58px; object-fit: contain; object-position: center; background: var(--paper); border-radius: 4px; }
   .research-card span { min-width: 0; }
   .research-card small { display: block; margin-bottom: 4px; color: #980d10; font: 700 10px/1.2 "DM Sans", sans-serif; }
   .research-card strong { display: block; color: #211c17; font: 700 13px/1.3 "DM Sans", sans-serif; }
@@ -1562,4 +1637,6 @@ footer .fort {
   .form .btn {
     max-width: 100%;
   }
+  .case-article .cards { grid-template-columns: 1fr; }
+  .case-article .cards img { height: 220px; }
 }

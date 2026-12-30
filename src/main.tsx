@@ -16,6 +16,9 @@ import {
   Clock3,
   Play,
   Share2,
+  Link,
+  Linkedin,
+  MessageCircle,
   Instagram,
   Facebook,
   Users,
@@ -572,8 +575,10 @@ function Article({ p }: { p: Post }) {
   useEffect(() => {
     if (!import.meta.env.STATIC_EDITION) api("view", { id: p.id }).catch(() => {});
   }, [p.id]);
-  const titles: string[] = [],
-    html = p.body.replace(caseStudy ? /<h1[^>]*>.*?<\/h1>/i : /$^/, "").replace(/<h2>(.*?)<\/h2>/g, (_, t) => {
+  const caseImages = caseStudy ? [...p.body.matchAll(/!\[[^\]]*\]\((\/api\/media\/[^)]+)\)/g)].map((m) => m[1]) : [],
+    articleBody = caseImages.length ? p.body.replace(/\n*\n*!\[[^\]]*\]\(\/api\/media\/[^)]+\)\s*/g, "") : p.body,
+    titles: string[] = [],
+    html = articleBody.replace(caseStudy ? /<h1[^>]*>.*?<\/h1>/i : /$^/, "").replace(/<h2>(.*?)<\/h2>/g, (_, t) => {
       titles.push(t.replace(/<[^>]*>/g, ""));
       return '<h2 id="part' + titles.length + '">' + t + "</h2>";
     });
@@ -597,13 +602,14 @@ function Article({ p }: { p: Post }) {
   return (
     <div className={caseStudy ? "layout case-article" : "layout"}>
       <motion.div className="progress" style={{ scaleX: scrollYProgress }} />
-      {caseStudy && titles.length > 1 && <CaseStudyContents titles={titles} activePart={activePart} pdf={p.pdf} />}
+      {caseStudy && <CaseStudySidebar titles={titles} activePart={activePart} pdf={p.pdf} post={p} related={related} progress={scrollYProgress} />}
       <article>
         <a href="/">Home</a> / <a href={link(p.section)}>{p.section}</a> / {p.category}
         {p.demo && (
           <p className="notice">Demonstration content · Illustrative imagery and sample copy</p>
         )}
         <h1>{p.title}</h1>
+        {caseStudy && <div className="case-meta-row">{p.company && <span><small>Company</small><b>{p.company}</b></span>}{p.category && <span><small>Industry</small><b>{p.category}</b></span>}{p.date && <span><small>Published</small><b>{date(p.date)}</b></span>}{p.role && <span><small>Research Type</small><b>{p.role}</b></span>}</div>}
         <p>{p.summary}</p>
         {!service && !caseStudy && (
           <>
@@ -622,10 +628,10 @@ function Article({ p }: { p: Post }) {
             {demo(p)}
           </figcaption>
         </figure>
-        <div className="share">
+        {!caseStudy && <div className="share">
           <Share2 /> Share <a href={"https://wa.me/?text=" + url}>WhatsApp</a>
           <a href={"https://www.linkedin.com/sharing/share-offsite/?url=" + url}>LinkedIn</a>
-        </div>
+        </div>}
         {caseStudy && p.pdf && (
           <p className="pdf-action">
             <a className="btn" href={p.pdf} target="_blank" rel="noreferrer">
@@ -656,14 +662,17 @@ function Article({ p }: { p: Post }) {
           </details>
         )}
         <div className="copy" dangerouslySetInnerHTML={{ __html: html }} />
-        {!caseStudy && <div className="cards">
-          {(p.gallery || (p.demo && !service ? "/10.webp" : ""))
+        {(caseStudy ? caseImages.join(",") : (p.gallery || (p.demo && !service ? "/10.webp" : ""))) && <>
+          {caseStudy && <h2 className="case-visuals-title">Case Study Visuals</h2>}
+          <div className="cards">
+          {(caseStudy ? caseImages.join(",") : (p.gallery || (p.demo && !service ? "/10.webp" : "")))
             .split(",")
             .filter(Boolean)
             .map((src) => (
               <img loading="lazy" key={src} src={src.trim()} alt={p.title + " gallery"} />
             ))}
-        </div>}
+          </div>
+        </>}
         {service ? (
           <>
             <Chat />
@@ -683,30 +692,22 @@ function Article({ p }: { p: Post }) {
             <Mini p={r} key={r.id} />
           ))}
       </article>
-      {caseStudy && <CaseStudyResearch post={p} related={related} />}
       {!caseStudy && <Side />}
     </div>
   );
 }
-function CaseStudyContents({ titles, activePart, pdf }: { titles: string[]; activePart: string; pdf?: string }) {
+function CaseStudySidebar({ titles, activePart, pdf, post, related, progress }: { titles: string[]; activePart: string; pdf?: string; post: Post; related: Post[]; progress: unknown }) {
+  const [copied, setCopied] = useState(false);
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(location.href); setCopied(true); window.setTimeout(() => setCopied(false), 2000); } catch { setCopied(false); }
+  };
   return (
-    <aside className="case-contents">
-      <p>In this case study</p>
-      <nav aria-label="Case study contents">
-        {titles.map((title, i) => { const id = "part" + (i + 1); return <a className={activePart === id ? "active" : ""} href={"#" + id} key={id}>{title}</a>; })}
-      </nav>
+    <aside className="case-sidebar">
+      {titles.length > 1 && <section className="case-contents"><p>In this case study</p><nav aria-label="Case study contents">{titles.map((title, i) => { const id = "part" + (i + 1); return <a className={activePart === id ? "active" : ""} href={"#" + id} key={id}>{title}</a>; })}</nav></section>}
       {pdf && <a className="case-contents-pdf" href={pdf} download>Download PDF ↓</a>}
-    </aside>
-  );
-}
-function CaseStudyResearch({ post, related }: { post: Post; related: Post[] }) {
-  return (
-    <aside className="case-research">
-      <section>
-        <p className="case-research-kicker">Research at a glance</p>
-        {[['Company', post.company], ['Industry', post.category], ['Published', date(post.date)], ['Research Type', post.role]].map(([label, value]) => value ? <div className="research-row" key={label}><small>{label}</small><strong>{value}</strong></div> : null)}
-      </section>
+      <section className="case-progress"><small>Reading progress</small><div><motion.i style={{ scaleX: progress }} /></div></section>
       {related.length > 0 && <section className="related-research"><p className="case-research-kicker">Related case studies</p>{related.map((item) => <a className="research-card" href={path(item)} key={item.id}><img src={item.image} alt={item.alt || item.title} /><span><small>{item.category}</small><strong>{item.title}</strong></span></a>)}<a className="view-all-research" href={link(cases)}>View all Case Studies →</a></section>}
+      <div className="case-sidebar-share"><small>Share article</small><a className="share-whatsapp" aria-label="Share on WhatsApp" title="Share on WhatsApp" href={"https://wa.me/?text=" + encodeURIComponent(post.title + " " + location.href)} target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.2A9.5 9.5 0 1 0 12 2.5Zm0 17a7.5 7.5 0 0 1-3.8-1l-.3-.2-2.8.7.7-2.7-.2-.3A7.5 7.5 0 1 1 12 19.5Zm4.1-5.6c-.2-.1-1.3-.6-1.5-.7-.2-.1-.4-.1-.5.1l-.7.8c-.1.1-.3.2-.5.1a6 6 0 0 1-1.8-1.1 6.8 6.8 0 0 1-1.2-1.5c-.1-.2 0-.3.1-.5l.4-.5c.1-.1.1-.3.2-.4 0-.1 0-.3-.1-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.4c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2 1 2.4c.1.2 1.6 2.5 3.9 3.4 2.3.9 2.3.6 2.8.6.5 0 1.3-.5 1.5-1 .2-.5.2-.9.1-1-.1-.1-.3-.2-.5-.3Z"/></svg></a><a className="share-linkedin" aria-label="Share on LinkedIn" title="Share on LinkedIn" href={"https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(location.href)} target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4.5A2.5 2.5 0 1 1 9 4.5a2.5 2.5 0 0 1-5 0ZM4.5 9h4v10.5h-4V9Zm6 0h3.8v1.4h.1c.5-.9 1.7-1.9 3.6-1.9 3.9 0 4.6 2.4 4.6 5.6v5.4h-4v-4.8c0-1.1 0-2.6-1.6-2.6s-1.8 1.2-1.8 2.5v4.9h-4V9Z"/></svg></a><button className="share-copy" type="button" aria-label="Copy article link" title="Copy article link" onClick={copyLink}>{copied ? <span className="copy-confirm">✓</span> : <Link aria-hidden="true" />}</button>{copied && <span className="copy-status">Link copied</span>}</div>
     </aside>
   );
 }

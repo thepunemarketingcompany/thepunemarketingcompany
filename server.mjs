@@ -8,7 +8,7 @@ import { z } from "zod";
 import { marked } from "marked";
 import sanitize from "sanitize-html";
 import { PDFParse } from "pdf-parse";
-import { brand, sections, nav, path, link, seed } from "./src/content.ts";
+import { brand, sections, nav, path, link, seed, caseStudyCategories } from "./src/content.ts";
 const dev = process.argv.includes("--dev"),
   app = express(),
   port = Number(process.env.PORT || 5173);
@@ -192,15 +192,45 @@ app.post("/api/admin/case-study-pdf", async (req, res) => {
   const id = randomUUID();
   const filename = String(req.body.filename || "case-study.pdf").replace(/[^\w. -]/g, "_").slice(0, 180);
   let text = "";
+  let extractedImages = [];
   try {
     const parser = new PDFParse({ data });
     text = (await parser.getText()).text.trim();
+    try {
+      const imageResult = await parser.getImage({ imageThreshold: 80, imageBuffer: true, imageDataUrl: false });
+      extractedImages = imageResult.pages.flatMap((page) => page.images || []).slice(0, 24);
+    } catch {
+      extractedImages = [];
+    }
     await parser.destroy();
   } catch {
     return res.status(422).json({ error: "Text extraction was unavailable for this PDF. You can still keep the original document." });
   }
+  const lines = text.split(/\n+/).map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const cleanLines = lines.filter((line) => !/^PUNE MARKETING COMPANY$/i.test(line) && !/^ACADEMIC CASE STUDY\s*\|/i.test(line) && !/^\d{2}$/.test(line) && !/^BUSINESS RESEARCH SERIES\s*\//i.test(line));
+  const categoryLine = cleanLines.find((line) => /CASE\s*\d+\s*[|:-]/i.test(line));
+  const detectedCategory = categoryLine?.split(/[|:]/).slice(1).join(" ").trim().replace(/\s+/g, " ") || "";
+  const category = caseStudyCategories.find((candidate) => {
+    const normal = (value) => value.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+    const detected = normal(detectedCategory);
+    const option = normal(candidate);
+    return detected === option || detected.includes(option) || option.includes(detected);
+  }) || "";
+  const titleIndex = cleanLines.findIndex((line) => /^Chitale Bandhu$/i.test(line) || /^case study title$/i.test(line));
+  const title = titleIndex >= 0 ? cleanLines[titleIndex] : cleanLines.find((line) => line.length > 12 && line.length < 140) || filename.replace(/\.pdf$/i, "");
+  const summaryIndex = cleanLines.findIndex((line) => /^Executive summary$/i.test(line));
+  const summary = summaryIndex >= 0 ? cleanLines.slice(summaryIndex + 1, summaryIndex + 2).join(" ").slice(0, 1000) : "";
+  const headingPattern = /^(Executive summary|Central case question|Founding, growth and current position|Business and market model|Marketing mix|Sales and marketing channels|Strategic management|Teaching and research|Discussion questions|Research gaps|References|Research note|How the business makes money|STP|Growth strategy|SWOT analysis|KPIs to monitor)$/i;
+  const imageUrls = extractedImages.map((image) => {
+    const bytes = Buffer.from(image.data);
+    const imageId = randomUUID();
+    db.prepare("INSERT INTO media VALUES(?,?,?)").run(imageId, bytes, 0);
+    return "/api/media/" + imageId;
+  });
+  const imageMarkdown = imageUrls.map((url, index) => `\n\n![Case study image ${index + 1}](${url})`).join("");
+  const markdown = cleanLines.map((line) => headingPattern.test(line) ? `\n## ${line}\n` : line).join("\n\n").replace(/\n{3,}/g, "\n\n").trim() + imageMarkdown;
   db.prepare("INSERT INTO pdfs VALUES(?,?,?,?,?)").run(id, data, 0, filename, new Date().toISOString());
-  res.json({ url: "/api/pdf/" + id, filename, size: data.length, text, id });
+  res.json({ url: "/api/pdf/" + id, filename, size: data.length, text, markdown, title, company: title, category, summary, coverUrl: imageUrls[0] || "", extractedImages: imageUrls, publishDate: new Date().toISOString(), seoTitle: title, metaDescription: summary, slug: title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), altText: title + " case study cover", id });
 });
 app.post("/api/admin/save", (req, res) => {
   const { kind, id, data } = req.body;
