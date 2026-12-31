@@ -881,8 +881,7 @@ article > p,
     "Noto Serif Devanagari",
     serif;
   color: var(--ink);
-  text-align: justify;
-  text-justify: inter-word;
+  text-align: left;
 }
 article figure img {
   width: 100%;
@@ -1213,6 +1212,12 @@ footer .fort {
   .caption h1 {
     font-size: 31px;
   }
+  .case-article { display: flex; flex-direction: column; }
+  .case-article .case-sidebar { display: contents; }
+  .case-article .case-contents { order: 0; }
+  .case-article article { order: 1; }
+  .case-article .case-research { order: 2; width: 100%; }
+  .case-article .research-card { grid-template-columns: 76px minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
   header {

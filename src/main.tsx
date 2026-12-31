@@ -364,9 +364,6 @@ function Card({ p }: { p: Post }) {
     service = p.section === services;
   return (
     <motion.a
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
       href={path(p)}
       className="card"
     >
@@ -792,7 +789,7 @@ function Info({ page }: { page: string }) {
             product’s journey. We trace those connections.
           </p>
           <h3>Our team</h3>
-          <p>{site["team"] || "Editorial, design and marketing · Team profiles coming soon"}</p>
+          {site["team"] && <p>{site["team"]}</p>}
           <a className="btn" href="/contact-us">
             Contact Us ↗
           </a>
@@ -821,7 +818,7 @@ function Footer() {
               Business journalism, founder conversations and digital marketing in Pune, Maharashtra.
             </p>
             <Social />
-            {site["email"] || "Contact details coming soon"}
+            {site["email"] || null}
           </div>
           <div>
             {nav.map((n) => (
